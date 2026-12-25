@@ -1,0 +1,26 @@
+name: Relay subida firmada a GCS (itch.io)
+on:
+  workflow_dispatch:
+    inputs:
+      upload_url:
+        description: "URL action firmada"
+        required: true
+      post_params:
+        description: "post_params JSON"
+        required: true
+      file:
+        description: "Ruta del archivo en el repo"
+        required: true
+permissions:
+  contents: read
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Subir archivo a GCS
+        env:
+          UPLOAD_URL: ${{ inputs.upload_url }}
+          POST_PARAMS: ${{ inputs.post_params }}
+          FILE_PATH: ${{ inputs.file }}
+        run: python3 itch/relay_gcs.py

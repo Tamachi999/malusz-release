@@ -1,0 +1,38 @@
+name: Publicar en itch.io
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version a publicar (tag vX.Y.Z y userversion de butler)"
+        default: "0.4.0"
+        required: true
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar builds de la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p out
+          gh release download "v${{ inputs.version }}" --repo "${{ github.repository }}" --pattern "malusz-126p-debug.apk" --dir out
+          gh release download "v${{ inputs.version }}" --repo "${{ github.repository }}" --pattern "MALUSZ-windows.zip" --dir out
+          unzip -o out/MALUSZ-windows.zip -d out
+          ls -la out
+      - name: Descargar butler
+        run: |
+          set -e
+          curl -sSL -o butler.zip "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default"
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          ./butler/butler version
+      - name: Subir a itch.io con butler
+        env:
+          BUTLER_API_KEY: ${{ secrets.ITCH_API_KEY }}
+        run: |
+          set -e
+          ./butler/butler push out/malusz-126p-debug.apk "tamachi999/malusz:android" --userversion "${{ inputs.version }}"
+          ./butler/butler push out/MALUSZ.exe "tamachi999/malusz:windows" --userversion "${{ inputs.version }}"
